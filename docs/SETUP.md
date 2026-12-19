@@ -31,8 +31,13 @@ From then on, "Finish and send to Sheet" appends the session through the script.
 
 ## New phone (or reinstalled icon)
 
-Fastest: on the old phone, open "Sheet sync and backup" and tap **Copy setup link**. Paste it into a private note. On the new phone, open that link in the browser, then Add to Home Screen. The app fills in the Apps Script link and secret and imports your history from the Sheet by itself.
+Fastest: on the old phone, open "Sheet sync and backup" and tap **Copy setup link**. Paste it into a private note. On the new phone, open that link in the browser, then Add to Home Screen. The app fills in the Apps Script link and secret and imports your history from the Sheet by itself. The link also carries your Plan tab settings (days per week and equipment), so those come across too.
 
 Without the setup link: open the app, paste the Apps Script link and secret, Save, then tap "Import history from Sheet". The app also imports automatically whenever it opens empty and a link is saved.
 
 The setup link contains your secret. Anyone who has it can add rows to your Sheet, so keep it private. The secret sits after the `#` in the link, which is never sent to the web host.
+
+
+## After an update
+
+Upload the new `index.html` and `sw.js` to the repo (Add file, Upload files, Commit changes). Open the app twice on your phone: the first open shows the old version while the new one downloads, the second shows the new one. Your logs and settings stay on the device.

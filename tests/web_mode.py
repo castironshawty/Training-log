@@ -59,9 +59,9 @@ async def main():
         await page.screenshot(path='/tmp/w_settings.png', full_page=False)
 
         await page.reload(); await page.wait_for_selector('#app:not(.loading)')
-        print("after reload, lower pressed:", await page.get_attribute('#seg-lower', 'aria-pressed'), "| plan:", (await page.inner_text('.plan')).split('\n')[0])
+        print("after reload, lower pressed:", await page.get_attribute('#seg button:text-is("Lower")', 'aria-pressed'), "| plan:", (await page.inner_text('.plan')).split('\n')[0])
         for c in await page.evaluate("""()=>Array.from(document.querySelectorAll('.ex')).map(e=>e.querySelector('h3').textContent+' => '+((e.querySelector('.goal,.step')||{}).textContent||''))"""): print("  L", c)
-        await page.click('#seg-upper'); await page.wait_for_timeout(500)
+        await page.click('#seg button:text-is("Upper")'); await page.wait_for_timeout(500)
         for c in await page.evaluate("""()=>Array.from(document.querySelectorAll('.ex')).map(e=>e.querySelector('h3').textContent+' => '+((e.querySelector('.goal,.step')||{}).textContent||''))"""): print("  U", c)
 
         # log + finish through the script

@@ -10,8 +10,8 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(); page=await (await b.new_context(viewport={'width':390,'height':844})).new_page()
         await page.add_init_script(MOCK); await page.goto((__import__('pathlib').Path(__file__).resolve().parents[1]/'index.html').as_uri()); await page.wait_for_selector('#app:not(.loading)')
-        print('opened on:', await page.get_attribute('#seg-lower','aria-pressed'), 'lower pressed (recommend should be lower after hard upper yesterday)')
-        await page.locator('#seg-upper').click(); await page.wait_for_timeout(500)
+        print('opened on:', await page.get_attribute('#seg button:text-is("Lower")','aria-pressed'), 'lower pressed (recommend should be lower after hard upper yesterday)')
+        await page.locator('#seg button:text-is("Upper")').click(); await page.wait_for_timeout(500)
         print(await page.inner_text('.plan'))
         for e in await page.locator('.ex').all():
             print(await e.locator('h3').inner_text(), '|', await e.locator('.set').count(), 'sets |', (await e.locator('.trim').inner_text()) if await e.locator('.trim').count() else '')

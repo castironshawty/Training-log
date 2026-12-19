@@ -67,13 +67,13 @@ async def main():
         await page.add_init_script(MOCK)
         await page.goto((__import__('pathlib').Path(__file__).resolve().parents[1]/'index.html').as_uri())
         await page.wait_for_selector('#app:not(.loading)')
-        print('seg upper pressed:', await page.get_attribute('#seg-upper','aria-pressed'), '| plan:', (await page.inner_text('.plan')).replace('\n',' | '))
+        print('seg upper pressed:', await page.get_attribute('#seg button:text-is("Upper")','aria-pressed'), '| plan:', (await page.inner_text('.plan')).replace('\n',' | '))
         for c in await cards(page): print(' U', c['name'], c['sets'],'sets', c['w'],'x',c['r'],'|',c['goal'],'|',c['note'])
         await page.screenshot(path='/tmp/s_train_upper.png')
-        await page.locator('#seg-lower').click(); await page.wait_for_timeout(500)
+        await page.locator('#seg button:text-is("Lower")').click(); await page.wait_for_timeout(500)
         print('--- lower plan:', (await page.inner_text('.plan')).replace('\n',' | '))
         for c in await cards(page): print(' L', c['name'], c['sets'],'sets', c['w'],'x',c['r'],'|',c['goal'],'|',c['note'])
-        await page.locator('#seg-upper').click(); await page.wait_for_timeout(500)
+        await page.locator('#seg button:text-is("Upper")').click(); await page.wait_for_timeout(500)
         # swap first exercise
         first = page.locator('.ex').first
         before = await first.locator('h3').inner_text()

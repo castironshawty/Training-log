@@ -1,6 +1,8 @@
 # Training log
 
-A phone-first workout app. It builds each Upper or Lower session from your logged loads, effort (RPE) and muscle recovery, lets you swap lifts, shows a recovery map and lift progress charts, and can send finished sessions to a Google Sheet.
+A phone-first workout app. It builds each session from your logged loads, effort (RPE), muscle recovery and the equipment you have, lets you swap lifts, shows a recovery map and lift progress charts, and can send finished sessions to a Google Sheet.
+
+Split: you pick 3 or 4 days a week on the Plan tab. 4 days is Upper and Lower, twice each. 3 days is Full body A, B and C. Every muscle is hit at least twice a week, and each session leads with compound lifts.
 
 Everything lives in one file: `index.html` (vanilla JS, no build step).
 
@@ -17,12 +19,15 @@ Open `index.html` directly in a browser to tinker. With no `window.claude` it ru
 
 | Thing | Look for |
 |---|---|
-| Exercise library, muscles, slots | `LIB`, `X(`, `MUSCLES`, `SLOTS` |
-| Load ladder (5s, no 60) | `LADDER` |
+| Exercise library, muscles | `LIB`, `X(`, `MUSCLES` |
+| Session templates (a trailing `*` means a variation slot) | `SLOTS`, `T(` |
+| Equipment list and presets | `EQUIP`, `HOME_HAVE`, `avail()` |
+| Days per week and gear settings | `prefs()`, `renderPlan()` |
+| Dumbbell ladder and cable/machine steps | `ladder()`, `nextLoad()`, the `step` option on `X(` |
 | Go up / hold / ease back rules | `suggest()` |
 | Recovery math | `recoveryMap()` |
 | Which lift fills each slot | `generate()`, `scoreEx()` |
-| Upper or Lower recommendation | `recommend()` |
+| Which session is next | `recommend()` |
 | Prep, knee, core and after checklists | `PROGRAM` |
 | Google Sheet link (claude.ai mode) | `SHEET_ID` near the top of the script |
 | Standalone sync, import, backup | `callScript()`, `docsFromSheet()`, `renderSettings()` |
@@ -36,6 +41,7 @@ Needs Python and Playwright (`pip install playwright && playwright install chrom
     python3 tests/seeded_history.py   # claude.ai mode: generator, swap, recovery, charts, Sheet rows
     python3 tests/recovery_trim.py    # recovery trims sets and flips the recommendation
     python3 tests/web_mode.py         # standalone mode: storage, Apps Script sync, import, backup
+    python3 tests/plan_gear.py        # Plan tab: 3 or 4 days, gear filtering, load steps, bodyweight lifts
 
 The first two mock `window.claude` (user, db, mcp). The third runs without it and mocks the Apps Script URL. All seed fake history relative to today's date.
 
@@ -47,4 +53,8 @@ The page expects the artifact runtime: `claude.use("user")`, `claude.use("db")` 
 
 ## Before making the repo public
 
-`SHEET_ID` points at a private Google Sheet. Access is still controlled by Google sharing, but keep the repo private or swap the ID out first.
+`SHEET_ID` is a Google Sheet ID, not a password. Access is controlled by Google sharing, so a public repo is fine as long as the Sheet is not shared by link. The Apps Script secret is never in the repo.
+
+## Adding a lift
+
+Copy a line in `index.html` that starts with `X(`. The `q` option lists the gear it needs, for example `q:["cable"]`, and `step` is the load jump for cable, machine and Smith lifts. Dumbbell lifts use the ladder instead. Lift names must be unique: the Sheet import matches on them.
