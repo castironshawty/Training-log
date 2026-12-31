@@ -20,6 +20,7 @@ INIT = """(() => { if (sessionStorage.getItem('__s')) return; sessionStorage.set
 
 errs = []
 async def new_page(b, docs=None, prefs=None, width=390):
+    prefs = dict(prefs or {}); prefs.setdefault('moves', 99)   # most checks want the full list
     ctx = await b.new_context(viewport={'width': width, 'height': 844})
     page = await ctx.new_page()
     page.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
@@ -57,7 +58,7 @@ async def main():
         print("tabs fit:", tabs)
         await tab(page, 'plan')
         print("plan days pressed:", await page.locator('#view-plan .seg').first.locator('[aria-pressed="true"]').inner_text())
-        print("home pressed:", await page.locator('#view-plan .seg').nth(1).locator('[aria-pressed="true"]').inner_text())
+        print("home pressed:", await page.locator('#view-plan .seg').nth(2).locator('[aria-pressed="true"]').inner_text())
         print("fit line:", await page.locator('#view-plan .fine').first.inner_text())
         print("checked gear:", await page.locator('#view-plan .chk input:checked').count(), "of", await page.locator('#view-plan .chk input').count())
         await page.screenshot(path='/tmp/plan_home.png', full_page=True)
@@ -85,7 +86,7 @@ async def main():
         # 3. gear: drop the cable stack and the leg press
         await tab(page, 'plan')
         await page.click('label[for="eq_cable"]'); await page.click('label[for="eq_legpress"]'); await page.wait_for_timeout(200)
-        print("custom note:", await page.locator('#view-plan .muted').nth(1).inner_text())
+        print("custom note:", await page.locator('#view-plan .muted').nth(2).inner_text())
         await tab(page, 'train'); await page.wait_for_timeout(600)
         got = []
         for lab in ['Full A', 'Full B', 'Full C']:
@@ -99,7 +100,7 @@ async def main():
         # 4. gym profile unlocks barbell lifts in swap lists (squat slot of Full A)
         await seg(page, 'Full A')
         home_squats = await swap_names(page, 0)
-        await tab(page, 'plan'); await page.click('#view-plan .seg >> nth=1 >> text=Gym'); await page.wait_for_timeout(200)
+        await tab(page, 'plan'); await page.click('#view-plan .seg >> nth=2 >> text=Gym'); await page.wait_for_timeout(200)
         print("gym db max:", await page.locator('#dbmax').input_value(), "| 60 lb:", await page.locator('#db60').is_checked())
         await tab(page, 'train'); await page.wait_for_timeout(600)
         await seg(page, 'Full A')
@@ -110,7 +111,7 @@ async def main():
         # 5. a session with a logged set is never rebuilt by a settings change
         await page.locator('#app .tick').first.click(); await page.wait_for_timeout(300)
         before = await names(page)
-        await tab(page, 'plan'); await page.click('#view-plan .seg >> nth=1 >> text=Home'); await page.wait_for_timeout(200)
+        await tab(page, 'plan'); await page.click('#view-plan .seg >> nth=2 >> text=Home'); await page.wait_for_timeout(200)
         await tab(page, 'train'); await page.wait_for_timeout(800)
         print("kept in-progress plan:", before == await names(page), "| ticked:", await page.locator('#app .set.done').count())
         assert before == await names(page)
@@ -151,6 +152,28 @@ async def main():
             assert g and want.lower() in g.lower(), (nm, g)
         out = await goals(page)
         print("RDL at heaviest dumbbell:", out.get('DB Romanian deadlift'))
+        await page.context.close()
+
+        # 7b. lifts per session: 5 by default, and the neglected priority muscles make the cut
+        hist = {**doc(d(3), 'upper', {'u_incline': S(5, 55, 8), 'u_row': S(6, 55, 8), 'u_pulldown': S(6, None, 12)}),
+                **doc(d(2), 'upper', {'u_incline': S(5, 55, 8), 'u_row': S(6, 55, 8), 'u_pulldown': S(6, None, 12)})}
+        page = await new_page(b, hist, {"days": 4, "moves": 5})
+        await seg(page, 'Upper')
+        n5 = await names(page); print("5 lifts:", n5)
+        assert len(n5) == 5, n5
+        assert any('lateral' in n.lower() for n in n5) and any('rear delt' in n.lower() for n in n5), n5
+        blocks = await page.locator('#app h2').all_inner_texts()
+        shown = [t for t in blocks if t.lower().startswith('block')]
+        print("blocks shown:", shown)
+        assert len(shown) == 2 and not any('block c' in t.lower() for t in shown), "empty block should be hidden"
+        await tab(page, 'plan')
+        await page.click('#view-plan .seg >> nth=1 >> text=All'); await page.wait_for_timeout(200)
+        await tab(page, 'train'); await page.wait_for_timeout(600)
+        nall = await names(page); print("All:", len(nall)); assert len(nall) == 9
+        await tab(page, 'plan')
+        await page.click('#view-plan .seg >> nth=1 >> text=4'); await page.wait_for_timeout(200)
+        await tab(page, 'train'); await page.wait_for_timeout(600)
+        n4 = await names(page); print("4 lifts:", n4); assert len(n4) == 4
         await page.context.close()
 
         # 8. layout at 360 wide

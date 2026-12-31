@@ -407,7 +407,7 @@ var PROGRAM = {
     ]},
     {id:"A",title:"Block A: Lead lifts",gen:true},
     {id:"B",title:"Block B: Second lifts",gen:true},
-    {id:"C",title:"Block C: Medial delts and arms",gen:true},
+    {id:"C",title:"Block C: Finishers",gen:true},
     {id:"knee",title:"Knee armor",items:[
       C("k_tke","Banded TKE","3 x 20 each side"),
       C("k_tib","Slow-eccentric tibialis raise","3 x 15, lower for 4 counts"),
@@ -430,7 +430,7 @@ var PROGRAM = {
     ]},
     {id:"A",title:"Block A: Lead lifts",gen:true},
     {id:"B",title:"Block B: Second lifts",gen:true},
-    {id:"C",title:"Block C: Calves and ankles",gen:true,items:[
+    {id:"C",title:"Block C: Finishers and ankles",gen:true,items:[
       C("c_tib","Slow-eccentric tibialis raise","3 x 15, lower for 4 counts"),
       C("c_evert","Banded ankle eversion","2 x 15 each side")
     ]},
@@ -520,7 +520,8 @@ function cleanPrefs(p){
   p=p||{};
   var have=Array.isArray(p.have)?p.have.filter(function(id){return ALL_HAVE.indexOf(id)>=0;}):HOME_HAVE.slice();
   var mx=parseInt(p.dbMax,10);
-  return {days:p.days===3?3:4,have:have,dbMax:mx>=5&&mx<=300?mx:75,db60:!!p.db60};
+  var mv=parseInt(p.moves,10);
+  return {days:p.days===3?3:4,moves:(mv>=3&&mv<=9)||mv===99?mv:5,have:have,dbMax:mx>=5&&mx<=300?mx:75,db60:!!p.db60};
 }
 function prefs(){if(!PREF)PREF=cleanPrefs(lsRead("prefs"));return PREF;}
 function savePrefs(p){PREF=cleanPrefs(p);LAD=null;lsWrite("prefs",PREF);}
@@ -668,7 +669,21 @@ function generate(date,session){
     if(low<50&&sets>2){sets-=1;note="Trimmed to "+sets+" sets. "+MUS[weak].name+" is "+low+"% recovered.";}
     plan.push({id:best.id,blk:slot.blk,sets:sets,note:note});
   });
-  return plan;
+  return trimToMoves(plan,rm,prefs().moves);
+}
+/* Build the session at the length you actually train. Compounds rank first. Priority muscles (side and rear delts, calves) and anything
+   under 10 hard sets this week climb the ranking, so the lifts you keep skipping at the bottom of a long session get a spot near the top. */
+var SLOT_BASE={squat:3,hinge:3,uni:3,incline:3,row:3,vpress:3,lat:3,glute:2.5,side:2.4,rear:2.4,calf:2.4,chestiso:1.8,arm:1.6};
+function trimToMoves(plan,rm,n){
+  if(!n||n>=plan.length)return plan;
+  var scored=plan.map(function(p,i){
+    var ex=LIB[p.id],deficit=Math.max(0,Math.min(1,(10-rm[ex.prim[0]].sets7)/10));
+    return {p:p,i:i,s:(SLOT_BASE[ex.group]||2)+2*deficit-i*0.001};
+  });
+  var keep=scored.slice().sort(function(a,b){return b.s-a.s;}).slice(0,n).sort(function(a,b){return a.i-b.i;}).map(function(x){return x.p;});
+  var size=n<=4?2:3,blks=["A","B","C"];
+  keep.forEach(function(p,i){p.blk=blks[Math.min(2,Math.floor(i/size))];});
+  return keep;
 }
 function prefill(ex,docId){
   var last=lastFor(ex.id,docId),sg=suggest(ex,docId),out=[];
@@ -885,7 +900,9 @@ function renderApp(){
   app.append(suggestCard());
   PROGRAM[cur.session].sections.forEach(function(sec){
     var card=h("section",{"class":"card"},h("h2",{text:sec.title}));
-    if(sec.gen)logItems().filter(function(e){return e.blk===sec.id;}).forEach(function(ex){card.append(exCard(ex));});
+    var lifts=sec.gen?logItems().filter(function(e){return e.blk===sec.id;}):[];
+    if(sec.gen&&!lifts.length&&!(sec.items||[]).length)return;
+    lifts.forEach(function(ex){card.append(exCard(ex));});
     (sec.items||[]).forEach(function(it){card.append(checkRow(it));});
     app.append(card);
   });
@@ -1144,6 +1161,15 @@ function renderPlan(){
       ?"Full body A, B and C. Every session trains legs, push and pull with a different lead, so each muscle gets worked three times a week. The app picks whichever you did longest ago."
       :"Upper and Lower, twice each. Each muscle gets worked twice a week, and the second session of each type leads with a different compound. The app picks by what is most recovered."}));
   box.append(days);
+
+  var mvs=[4,5,6,7,99];
+  var moves=h("section",{"class":"card"},h("h2",{text:"Lifts per session"}),
+    h("div",{"class":"seg",role:"group","aria-label":"Lifts per session"},
+      mvs.map(function(n){return h("button",{type:"button","aria-pressed":String(p.moves===n),onclick:function(){setPrefs({moves:n});},text:n===99?"All":String(n)});})),
+    h("p",{"class":"muted",style:"margin-top:10px",text:p.moves===99
+      ?"Every session shows its full list, up to 9 lifts."
+      :"Each session is built at this length. Compounds come first, then the priority muscle that's furthest behind this week (side and rear delts, calves, arms), so what you skip isn't always the same lifts."}));
+  box.append(moves);
 
   var gear=h("section",{"class":"card"},h("h2",{text:"Equipment"}));
   gear.append(h("div",{"class":"seg",role:"group","aria-label":"Equipment profile"},

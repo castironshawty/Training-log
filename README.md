@@ -2,6 +2,8 @@
 
 A phone-first workout app. It builds each session from your logged loads, effort (RPE), muscle recovery and the equipment you have, lets you swap lifts, shows a recovery map and lift progress charts, and can send finished sessions to a Google Sheet.
 
+Length: the Plan tab also sets lifts per session (4, 5, 6, 7 or All). Sessions are built at that length: compounds first, then the priority muscle furthest behind this week, so the lifts you tend to skip aren't always the same ones.
+
 Split: you pick 3 or 4 days a week on the Plan tab. 4 days is Upper and Lower, twice each. 3 days is Full body A, B and C. Every muscle is hit at least twice a week, and each session leads with compound lifts.
 
 Everything lives in one file: `index.html` (vanilla JS, no build step).
@@ -28,6 +30,7 @@ Open `index.html` directly in a browser to tinker. With no `window.claude` it ru
 | Recovery math | `recoveryMap()` |
 | Which lift fills each slot | `generate()`, `scoreEx()` |
 | Which session is next | `recommend()` |
+| Which lifts make the cut at N lifts | `trimToMoves()`, `SLOT_BASE` |
 | Prep, knee, core and after checklists | `PROGRAM` |
 | Google Sheet link (claude.ai mode) | `SHEET_ID` near the top of the script |
 | Standalone sync, import, backup | `callScript()`, `docsFromSheet()`, `renderSettings()` |
